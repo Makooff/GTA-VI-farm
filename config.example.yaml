@@ -1,0 +1,120 @@
+# =============================================================================
+# GTA-VI-farm — configuration
+# Copie ce fichier en `config.yaml` puis adapte-le.
+#   cp config.example.yaml config.yaml
+# Aucun secret ici : les identifiants passent par des variables d'environnement
+# (voir .env.example).
+# =============================================================================
+
+project:
+  name: gta6-farm
+  workdir: ./workspace          # tout ce qui est genere atterrit ici
+  language: fr                  # langue des scripts / captions (fr, en, es...)
+
+# --- Source video -------------------------------------------------------------
+source:
+  # Chemin local vers la video de 30 min. Prioritaire sur `url`.
+  video: ""
+  # Alternative : une URL telechargeable par yt-dlp (YouTube, etc.)
+  url: ""
+
+# --- Etape 1 : extraction des images cles ------------------------------------
+ingest:
+  scene_threshold: 0.30         # sensibilite detection de plan (0.2 = + de plans)
+  min_gap_seconds: 1.5          # ecart minimum entre deux images cles
+  max_keyframes: 350            # plafond dur (cout de l'analyse vision locale)
+  fallback_every_seconds: 6     # si la detection de plans echoue
+  frame_width: 512              # les images sont reduites avant l'analyse
+  jpeg_quality: 6               # 2 = meilleur, 31 = pire (echelle ffmpeg)
+  phash_distance: 5             # dedup perceptuelle (0 = desactive)
+  extract_audio: true
+
+# --- Etape 2 : analyse locale (Ollama) ---------------------------------------
+ollama:
+  host: http://localhost:11434
+  vision_model: qwen2.5vl:7b    # alternatives : llava:13b, llama3.2-vision:11b
+  text_model: qwen2.5:14b-instruct   # alternatives : llama3.1:8b, mistral-nemo
+  timeout: 300
+  num_ctx: 8192
+  temperature: 0.8
+  vision_parallel: 1            # >1 seulement si ton GPU suit
+
+transcribe:
+  enabled: true
+  backend: faster-whisper       # faster-whisper | whisper-cpp | none
+  model: small                  # tiny, base, small, medium, large-v3
+  language: ""                  # "" = detection auto
+  whisper_cpp_bin: ""           # si backend=whisper-cpp
+  whisper_cpp_model: ""         # ex: models/ggml-small.bin
+
+# --- Etape 3 : generation d'idees --------------------------------------------
+ideas:
+  per_run: 3                    # nombre de shorts produits par execution
+  target_seconds: [22, 38]      # duree visee min/max
+  hook_pass: true               # 2e passe LLM qui muscle et note les hooks
+  angles:                       # formats piochés par le generateur
+    - detail        # "le detail que personne n'a remarque" (ancre sur une vraie frame)
+    - theory        # speculation gameplay plausible
+    - meme          # situation drole / absurde
+    - comparison    # GTA V vs GTA VI
+    - wishlist      # "ce qui devrait etre dedans"
+    - ranking       # top 3 / top 5
+    - debate        # question clivante pour les commentaires
+  avoid_repeats_days: 14        # ne repropose pas un angle+sujet recent
+
+# --- Etape 4 : rendu video ----------------------------------------------------
+render:
+  width: 1080
+  height: 1920
+  fps: 30
+  fit: blur                     # blur (fond floute) | crop (recadrage centre)
+  font_name: DejaVu Sans        # nom de la police installee
+  fonts_dir: ""                 # dossier de polices custom (optionnel)
+  hook_seconds: 2.2             # duree d'affichage du hook plein ecran
+  min_beat_seconds: 1.6
+  music_dir: assets/music       # mp3/wav libres de droits ; vide = pas de musique
+  music_volume: 0.10
+  crf: 20
+  preset: medium
+
+tts:
+  backend: none                 # piper | edge | none
+  piper_bin: piper
+  piper_model: ""               # ex: ~/.local/share/piper/fr_FR-siwis-medium.onnx
+  edge_voice: fr-FR-HenriNeural
+  speed: 1.05
+
+# --- Transparence -------------------------------------------------------------
+# Garde ce bloc actif : le contenu "theorie/concept" performe autant que la
+# fausse fuite, sans risque de strike desinformation ni de DMCA agressif.
+disclosure:
+  enabled: true
+  watermark: "CONCEPT — NON OFFICIEL"
+  caption_suffix: "Concept / theorie de fan — rien d'officiel."
+  hashtags: ["#concept", "#fanmade"]
+
+# --- Etape 5 : livraison ------------------------------------------------------
+deliver:
+  mode: [email]                 # email, tiktok, instagram (liste, cumulables)
+
+  email:
+    enabled: true
+    to: ""                      # ton adresse
+    from: ""                    # souvent identique a SMTP_USER
+    subject: "GTA VI farm — {n} shorts du {date}"
+    max_attachment_mb: 20       # au-dela : le fichier est juste reference
+    # Identifiants via env : SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS
+    starttls: true
+
+  tiktok:
+    enabled: false
+    mode: inbox                 # inbox (brouillon, scope video.upload)
+                                # direct (publication auto, scope video.publish + app auditee)
+    privacy: SELF_ONLY          # PUBLIC_TO_EVERYONE | MUTUAL_FOLLOW_FRIENDS | SELF_ONLY
+    # Identifiants via env : TIKTOK_ACCESS_TOKEN
+
+  instagram:
+    enabled: false
+    public_base_url: ""         # l'API Graph exige une URL publique du .mp4
+    share_to_feed: true
+    # Identifiants via env : IG_USER_ID, IG_ACCESS_TOKEN
