@@ -1,0 +1,13 @@
+# Coeur du pipeline
+PyYAML>=6.0
+requests>=2.31
+
+# Deduplication perceptuelle des images cles (optionnel mais recommande)
+Pillow>=10.0
+ImageHash>=4.3
+
+# Transcription locale (optionnel : backend "faster-whisper")
+# faster-whisper>=1.0
+
+# TTS en ligne gratuit (optionnel : backend "edge")
+# edge-tts>=6.1

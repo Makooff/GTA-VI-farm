@@ -1,0 +1,11 @@
+[Unit]
+Description=Declenche GTA-VI-farm chaque matin
+
+[Timer]
+# Tous les jours a 9h, avec rattrapage si la machine etait eteinte
+OnCalendar=*-*-* 09:00:00
+Persistent=true
+RandomizedDelaySec=15m
+
+[Install]
+WantedBy=timers.target

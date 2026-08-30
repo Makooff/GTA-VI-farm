@@ -1,0 +1,18 @@
+[Unit]
+Description=GTA-VI-farm — generation quotidienne de shorts
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Adapte ces trois lignes a ta machine
+User=%i
+WorkingDirectory=/home/%i/GTA-VI-farm
+ExecStart=/home/%i/GTA-VI-farm/scripts/run_daily.sh
+
+# Le rendu ffmpeg + Ollama peut prendre du temps sur une longue video
+TimeoutStartSec=4h
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
